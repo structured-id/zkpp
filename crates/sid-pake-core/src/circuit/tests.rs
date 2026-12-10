@@ -32,6 +32,30 @@ fn satisfied(circuit: &ZkppCircuit) -> bool {
         .is_ok()
 }
 
+/// The public per-unit circuit takes only a circuit whose policy counts in
+/// its unit, and is a circuit a caller can hand to the proving system.
+#[test]
+fn laid_is_built_only_for_its_own_length_unit() {
+    fn is_circuit<C: Circuit<pallas::Base>>(_: &C) {}
+
+    let bytes = ZkppCircuit::default();
+    assert_eq!(bytes.policy.length_unit, LengthUnit::Bytes);
+    let laid = Laid::<false>::new(bytes.clone()).expect("a byte-length policy");
+    is_circuit(&laid);
+    assert!(Laid::<true>::new(bytes.clone()).is_none());
+
+    let code_points = ZkppCircuit {
+        policy: PolicyParams {
+            length_unit: LengthUnit::CodePoints,
+            min_symbol: 0,
+            ..bytes.policy
+        },
+        ..bytes
+    };
+    assert!(Laid::<true>::new(code_points.clone()).is_some());
+    assert!(Laid::<false>::new(code_points).is_none());
+}
+
 /// Print circuit statistics: k parameter, total rows, proof size.
 ///
 /// Run with: cargo test -p sid-pake-core -- --nocapture test_circuit_stats
