@@ -202,9 +202,11 @@ impl ZkppCircuit {
 /// The circuit under the constraint system of one length unit. The proving
 /// system configures a circuit from its type alone, before it sees the
 /// policy, so the unit that decides the constraint system (code points add
-/// the UTF-8 check, bytes keep the released one) is in the type.
+/// the UTF-8 check, bytes keep the released one) is in the type. A caller
+/// that names the circuit type itself (a key reader of another proving
+/// backend) picks it from the policy's `length_unit` through [`Laid::new`].
 #[derive(Clone)]
-struct Laid<const CODE_POINTS: bool>(ZkppCircuit);
+pub struct Laid<const CODE_POINTS: bool>(ZkppCircuit);
 
 impl<const CODE_POINTS: bool> Laid<CODE_POINTS> {
     const UNIT: LengthUnit = if CODE_POINTS {
@@ -212,6 +214,12 @@ impl<const CODE_POINTS: bool> Laid<CODE_POINTS> {
     } else {
         LengthUnit::Bytes
     };
+
+    /// `circuit` under this unit's constraint system, or `None` when its
+    /// policy counts length in the other unit.
+    pub fn new(circuit: ZkppCircuit) -> Option<Self> {
+        (circuit.policy.length_unit == Self::UNIT).then_some(Self(circuit))
+    }
 }
 
 impl<const CODE_POINTS: bool> Circuit<pallas::Base> for Laid<CODE_POINTS> {
