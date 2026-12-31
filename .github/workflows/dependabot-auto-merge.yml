@@ -52,7 +52,11 @@ jobs:
             fi
             read -r unqueued merge_state <<< "$state"
             if [ "$unqueued" = "true" ]; then
-              gh pr merge --auto --squash "$pr" || status=1
+              # Not the pull request's body: it quotes upstream changelogs, and
+              # a `[skip ci]` among them would keep main's workflows from
+              # starting.
+              gh pr merge --auto --squash "$pr" \
+                --body "The updates are listed in the pull request." || status=1
             fi
             # Required checks are strict: a pull request behind main must be
             # brought up to date, and Dependabot rebases on its own only on a
